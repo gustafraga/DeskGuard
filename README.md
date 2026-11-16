@@ -17,16 +17,9 @@ O DeskGuard é uma plataforma **local e defensiva** para acelerar o primeiro ate
 
 ---
 
-## Screenshots
+## Como foi construído
 
-> *Adicione capturas de tela aqui para enriquecer o portfólio.* Sugestões: tela inicial com catálogo de procedimentos, execução em andamento, relatório com visão em 3 níveis (resumo + tabelas técnicas), módulo de segurança com achados por severidade e janela nativa do `DeskGuard.exe`.
-
-| Tela | Descrição |
-|---|---|
-| ![Tela Inicial](docs/screenshots/home.png) | Catálogo de procedimentos com status e execução em um clique. |
-| ![Execução](docs/screenshots/execution.png) | Acompanhamento em tempo real das etapas e evidências coletadas. |
-| ![Relatório](docs/screenshots/report.png) | Relatório técnico com resumo N1, tabelas N2/N3 e cópia pronta para o chamado. |
-| ![Auditoria de Segurança](docs/screenshots/security-audit.png) | Módulo `security.audit` com Firewall, UAC, RDP, BitLocker e classificação por severidade. |
+O DeskGuard nasceu de um problema real da rotina de Service Desk: rodar os mesmos comandos à mão e montar o relatório do chamado no bloco de notas. O projeto foi desenvolvido com apoio de LLMs (DeepSeek e Google AI Studio) no desenho da arquitetura, na escrita de código e na geração de testes, com revisão e validação manual em ambiente Windows real.
 
 ---
 
@@ -47,7 +40,7 @@ Não é necessário Docker, banco de dados remoto, Node.js nem build de frontend
 
 ```powershell
 # 1. Entrar na pasta do projeto
-cd C:\Users\gustavo.fraga\Desktop\Projetos\DeskGuard
+cd DeskGuard
 
 # 2. Criar o ambiente virtual
 python -m venv .venv
@@ -83,15 +76,15 @@ Saída real obtida nesta máquina (22/10/2026):
   "version": "0.2.0",
   "python": "3.14.7",
   "platform": "Windows-10-10.0.19045-SP0",
-  "data_dir": "C:\\Users\\gustavo.fraga\\AppData\\Local\\DeskGuard",
-  "database_path": "C:\\Users\\gustavo.fraga\\AppData\\Local\\DeskGuard\\deskguard.db",
+  "data_dir": "C:\\Users\\<usuario>\\AppData\\Local\\DeskGuard",
+  "database_path": "C:\\Users\\<usuario>\\AppData\\Local\\DeskGuard\\deskguard.db",
   "database_exists": true,
   "powershell_available": true,
   "is_admin": false,
   "procedures": 6,
   "mode": "live",
   "allowlist": {
-    "path": "C:\\Users\\gustavo.fraga\\AppData\\Local\\DeskGuard\\allowed_targets.json",
+    "path": "C:\\Users\\<usuario>\\AppData\\Local\\DeskGuard\\allowed_targets.json",
     "available": false,
     "targets": 0
   },
@@ -293,7 +286,6 @@ declara o que faz, o que exige e o que pode alterar. Detalhes em
 
 ```
 DeskGuard/
-├── Prompt.md                       # escopo original do projeto
 ├── pyproject.toml                  # dependências, metadados e entrypoint
 ├── requirements.txt                # dependências de execução fixadas
 ├── requirements-dev.txt            # dependências de teste fixadas
