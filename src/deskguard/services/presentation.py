@@ -521,6 +521,41 @@ def _products_table(items: list[dict[str, Any]]) -> TechnicalTable | None:
     )
 
 
+def _processes_table(items: list[dict[str, Any]]) -> TechnicalTable | None:
+    rows = [
+        [item.get("name"), item.get("pid"), item.get("memory_mb"), item.get("cpu_seconds")]
+        for item in items
+    ]
+    return _build_table(
+        "Processos por consumo de memória",
+        ("Processo", "PID", "Memória (MB)", "CPU acumulada (s)"),
+        rows,
+    )
+
+
+def _smb_table(items: list[dict[str, Any]]) -> TechnicalTable | None:
+    rows = [[item.get("local_path"), item.get("remote_path"), item.get("status")] for item in items]
+    return _build_table("Unidades de rede mapeadas (SMB)", ("Unidade", "Caminho remoto", "Status"), rows)
+
+
+def _certs_table(items: list[dict[str, Any]]) -> TechnicalTable | None:
+    rows = [
+        [item.get("subject"), item.get("issuer"), item.get("expires_at"), item.get("days_left")]
+        for item in items
+    ]
+    return _build_table("Certificados do usuário", ("Titular", "Emissor", "Vencimento", "Dias restantes"), rows)
+
+
+def _startup_table(items: list[dict[str, Any]]) -> TechnicalTable | None:
+    rows = [[item.get("name"), item.get("location"), item.get("command")] for item in items]
+    return _build_table("Programas na inicialização", ("Nome", "Origem", "Comando"), rows)
+
+
+def _crashes_table(items: list[dict[str, Any]]) -> TechnicalTable | None:
+    rows = [[item.get("time"), item.get("source"), item.get("event_id"), item.get("summary")] for item in items]
+    return _build_table("Eventos recentes (72h)", ("Data/hora", "Fonte", "ID", "Resumo"), rows)
+
+
 _SPECIAL_TABLES = (
     ("printers", _printers_table),
     ("queues", _queues_table),
@@ -535,6 +570,11 @@ _SPECIAL_TABLES = (
     ("volumes", _volumes_table),
     ("dependencies", _dependencies_table),
     ("products", _products_table),
+    ("processes", _processes_table),
+    ("smb_mappings", _smb_table),
+    ("certificates", _certs_table),
+    ("startup_apps", _startup_table),
+    ("recent_crashes", _crashes_table),
 )
 
 

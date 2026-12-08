@@ -7,10 +7,10 @@ import sys
 
 from fastapi import APIRouter, Depends
 
-from deskguard.api.deps import get_database, get_settings
+from deskguard.api.deps import CSRFDependency, get_database, get_settings
 from deskguard.catalog import registry
 from deskguard.collectors.powershell import PowerShellRunner
-from deskguard.collectors.python_stdlib import is_admin
+from deskguard.collectors.python_stdlib import is_admin, system_pulse
 from deskguard.config import Settings
 from deskguard.desktop import desktop_availability
 from deskguard.domain.enums import AuditAction
@@ -42,6 +42,12 @@ def health(settings: Settings = Depends(get_settings)) -> dict:
         "is_admin": is_admin(),
         "powershell_available": PowerShellRunner().available,
     }
+
+
+@router.get("/pulse")
+def pulse() -> dict:
+    """Pulso instantâneo de RAM, disco, uptime e temporários para os medidores ao vivo."""
+    return system_pulse()
 
 
 @router.get("/dashboard")
@@ -97,7 +103,9 @@ def settings_view(settings: Settings = Depends(get_settings)) -> dict:
 
 
 @router.post("/settings/audit-view")
-def register_settings_view(db: Database = Depends(get_database)) -> dict:
+def register_settings_view(
+    db: Database = Depends(get_database), _csrf: None = CSRFDependency
+) -> dict:
     """Registra a consulta às configurações na trilha de auditoria."""
     with db.session() as session:
         repository.record_audit(

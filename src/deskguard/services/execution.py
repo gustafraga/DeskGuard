@@ -75,37 +75,9 @@ class ExecutionService:
         approved: bool = False,
     ) -> str:
         """Registra e agenda uma execução. Retorna o identificador."""
-        spec = registry.get_spec(procedure_id)
-        CapabilityPolicy.authorize(spec, approved)
-        allowlist = load_allowlist(allowlist_path_for(self.settings.data_dir))
-        clean_params = validate_params(spec, params, allowlist=allowlist)
-        effective_mode = mode or self.settings.mode
-
-        execution_id = str(uuid.uuid4())
-        with self.db.session() as session:
-            repository.create_execution(
-                session,
-                execution_id=execution_id,
-                spec=spec,
-                mode=effective_mode,
-                params=clean_params,
-                actor=actor,
-                tool_version=__version__,
-                host=socket.gethostname(),
-                approval_granted=approved,
-            )
-            repository.record_audit(
-                session,
-                action=CapabilityPolicy.audit_action(spec, approved),
-                actor=actor,
-                target=f"{spec.id} ({spec.title})",
-                outcome="accepted",
-                mode=effective_mode,
-                execution_id=execution_id,
-                approval_granted=approved,
-                details={"params": clean_params, "capability": str(spec.capability)},
-            )
-
+        execution_id, clean_params, effective_mode, allowlist = self._prepare(
+            procedure_id, params, mode=mode, actor=actor, approved=approved
+        )
         self._pool.submit(
             self._run,
             execution_id,
@@ -127,6 +99,28 @@ class ExecutionService:
         approved: bool = False,
     ) -> ExecutionOutcome:
         """Executa o procedimento no próprio thread. Usado pela CLI e testes."""
+        execution_id, clean_params, effective_mode, allowlist = self._prepare(
+            procedure_id, params, mode=mode, actor=actor, approved=approved
+        )
+        return self._execute(
+            execution_id, procedure_id, clean_params, effective_mode, actor, allowlist
+        )
+
+    def shutdown(self) -> None:
+        self._pool.shutdown(wait=False, cancel_futures=False)
+
+    # ------------------------------------------------------------------
+    # Internos
+    # ------------------------------------------------------------------
+    def _prepare(
+        self,
+        procedure_id: str,
+        params: dict[str, Any] | None,
+        *,
+        mode: ExecutionMode | None,
+        actor: str,
+        approved: bool,
+    ) -> tuple[str, dict[str, Any], ExecutionMode, TargetAllowlist]:
         spec = registry.get_spec(procedure_id)
         CapabilityPolicy.authorize(spec, approved)
         allowlist = load_allowlist(allowlist_path_for(self.settings.data_dir))
@@ -157,18 +151,7 @@ class ExecutionService:
                 approval_granted=approved,
                 details={"params": clean_params, "capability": str(spec.capability)},
             )
-
-        result = self._execute(
-            execution_id, procedure_id, clean_params, effective_mode, actor, allowlist
-        )
-        return result
-
-    def shutdown(self) -> None:
-        self._pool.shutdown(wait=False, cancel_futures=False)
-
-    # ------------------------------------------------------------------
-    # Internos
-    # ------------------------------------------------------------------
+        return execution_id, clean_params, effective_mode, allowlist
     def _run(
         self,
         execution_id: str,

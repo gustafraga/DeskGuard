@@ -10,10 +10,6 @@
       content="DeskGuard — plataforma local de automação de Service Desk e diagnóstico de endpoints Windows."
     />
     <title>DeskGuard — Service Desk</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link rel="icon" type="image/x-icon" href="data:image/x-icon;base64,AAABAAEAEBAQAAEABAAoAQAAFgAAACgAAABQAAAAAQABAAAAAAAAAACAhYAAICWAAAAAAAAAAAAAAA==">
     <link rel="stylesheet" href="/static/css/styles.css" />
   </head>
@@ -22,39 +18,73 @@
 
     <div class="layout">
       <aside class="sidebar">
-        <div class="brand">
-          <span class="brand-mark" aria-hidden="true">DG</span>
-          <span class="brand-text">
-            <strong>DeskGuard</strong>
-            <small>Service Desk</small>
-          </span>
+        <div class="brand-bar">
+          <a href="#/triage" class="brand" aria-label="DeskGuard — início">
+            <svg class="brand-logo" viewBox="0 0 24 24" aria-hidden="true">
+              <path class="brand-shield" d="M12 2.5L4.5 5.6v5.8c0 5.1 3.2 8.8 7.5 10.1 4.3-1.3 7.5-5 7.5-10.1V5.6L12 2.5Z"/>
+              <path class="brand-terminal" d="M9 9.5l2.5 2.5L9 14.5M12.8 14.5H15.5"/>
+            </svg>
+            <span class="brand-name">DeskGuard</span>
+          </a>
+
+          <button
+            type="button"
+            id="theme-toggle"
+            class="theme-icon-btn"
+            title="Alternar tema claro/escuro"
+            aria-label="Alternar tema claro ou escuro"
+          >
+            <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2.2M12 19.8V22M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2 12h2.2M19.8 12H22M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56"/>
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/>
+            </svg>
+          </button>
         </div>
 
         <nav class="nav" aria-label="Navegação principal">
+          <div class="nav-group-label">Operação</div>
           <ul>
             <li>
-              <a href="#/dashboard" data-route="dashboard">
-                <span aria-hidden="true">▤</span> Painel
+              <a href="#/triage" data-route="triage">
+                <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                Central &amp; Copiloto
+              </a>
+            </li>
+            <li>
+              <a href="#/toolbox" data-route="toolbox">
+                <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2-2 2.6-2.6z"/></svg>
+                Caixa de ferramentas
               </a>
             </li>
             <li>
               <a href="#/catalog" data-route="catalog">
-                <span aria-hidden="true">▦</span> Catálogo
+                <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                Catálogo técnico
               </a>
             </li>
             <li>
               <a href="#/history" data-route="history">
-                <span aria-hidden="true">◷</span> Histórico
+                <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                Histórico
               </a>
             </li>
+          </ul>
+
+          <div class="nav-group-label">Sistema</div>
+          <ul>
             <li>
               <a href="#/audit" data-route="audit">
-                <span aria-hidden="true">⛨</span> Auditoria
+                <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 5-3.5 8-7 9-3.5-1-7-4-7-9V6l7-3Z"/></svg>
+                Auditoria
               </a>
             </li>
             <li>
               <a href="#/settings" data-route="settings">
-                <span aria-hidden="true">⚙</span> Configurações
+                <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+                Ambiente e segurança
               </a>
             </li>
           </ul>
@@ -62,9 +92,8 @@
 
         <div class="sidebar-footer">
           <p class="sidebar-version">
-            Versão <span id="app-version">{{ version }}</span>
+            v<span id="app-version">{{ version }}</span> · Local
           </p>
-          <p class="sidebar-note">Execução local · somente leitura</p>
         </div>
       </aside>
 

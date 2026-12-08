@@ -135,3 +135,6 @@ class AuditAction(StrEnum):
     MUTATION_REQUESTED = "mutation.requested"
     MUTATION_APPROVED = "mutation.approved"
     MUTATION_REJECTED = "mutation.rejected"
+    AI_TRIAGED = "ai.triaged"
+    AI_EXPLAINED = "ai.explained"
+    AI_CONFIGURED = "ai.configured"

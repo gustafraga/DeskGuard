@@ -1,5 +1,5 @@
-// Utilitários de interface: construção de elementos, rótulos de status e
-// avisos temporários. Nenhum dado é interpretado como HTML vindo da API.
+// Utilitários de interface: construção de elementos, rótulos claros, modal de
+// confirmação e avisos temporários. Nenhum dado da API é inserido como HTML.
 
 export function h(tag, attrs = {}, children = []) {
   const el = document.createElement(tag);
@@ -32,24 +32,24 @@ export function clear(node) {
 }
 
 export const STATUS_META = {
-  pass: { label: 'Aprovado', tone: 'ok' },
-  fail: { label: 'Falha confirmada', tone: 'fail' },
-  warn: { label: 'Alerta', tone: 'warn' },
-  inconclusive: { label: 'Inconclusivo', tone: 'unknown' },
-  not_applicable: { label: 'Não aplicável', tone: 'muted' },
+  pass: { label: 'OK', tone: 'ok' },
+  fail: { label: 'Problema encontrado', tone: 'fail' },
+  warn: { label: 'Atenção', tone: 'warn' },
+  inconclusive: { label: 'Não foi possível verificar', tone: 'unknown' },
+  not_applicable: { label: 'Não se aplica', tone: 'muted' },
   skipped: { label: 'Ignorado', tone: 'muted' },
 };
 
 export const OUTCOME_META = {
-  healthy: { label: 'Sem desvios', tone: 'ok' },
-  issues_found: { label: 'Desvios confirmados', tone: 'fail' },
-  inconclusive: { label: 'Inconclusivo', tone: 'unknown' },
+  healthy: { label: 'Tudo certo', tone: 'ok' },
+  issues_found: { label: 'Problema identificado', tone: 'fail' },
+  inconclusive: { label: 'Verificação parcial', tone: 'unknown' },
   error: { label: 'Erro na execução', tone: 'fail' },
 };
 
 export const EXECUTION_STATUS_META = {
   queued: { label: 'Na fila', tone: 'muted' },
-  running: { label: 'Em execução', tone: 'info' },
+  running: { label: 'Verificando…', tone: 'info' },
   completed: { label: 'Concluída', tone: 'ok' },
   failed: { label: 'Falhou', tone: 'fail' },
   cancelled: { label: 'Cancelada', tone: 'muted' },
@@ -101,13 +101,15 @@ export function toast(message, tone = 'info') {
   if (!container) return;
   const element = h('div', { class: `toast ${tone === 'info' ? '' : tone}`.trim(), text: message });
   container.appendChild(element);
-  window.setTimeout(() => element.remove(), 6000);
+  window.setTimeout(() => element.remove(), 5000);
 }
 
 export function pageHeader(title, description, extra) {
   return h('div', { class: 'page-header' }, [
-    h('h1', { text: title }),
-    description ? h('p', { text: description }) : null,
+    h('div', { class: 'page-header-text' }, [
+      h('h1', { text: title }),
+      description ? h('p', { text: description }) : null,
+    ]),
     extra || null,
   ]);
 }
@@ -138,6 +140,66 @@ export function definitionList(entries) {
 
 export function jsonBlock(value) {
   return h('pre', { class: 'evidence', text: JSON.stringify(value, null, 2) });
+}
+
+export function confirmActionModal({ title, summary, riskNotes = [], requiresAdmin = false }) {
+  return new Promise((resolve) => {
+    const close = (accepted) => {
+      overlay.remove();
+      resolve(accepted);
+    };
+
+    const notes = riskNotes.length
+      ? h('ul', { class: 'detail-list', style: 'margin-top:10px' }, riskNotes.map((item) => h('li', { text: item })))
+      : null;
+
+    const adminWarn = requiresAdmin
+      ? h('p', {
+          style: 'margin:10px 0 0; font-weight:600;',
+          text: 'Requer que o DeskGuard esteja aberto como Administrador.',
+        })
+      : null;
+
+    const cancelBtn = h('button', { type: 'button', text: 'Cancelar', onclick: () => close(false) });
+    const confirmBtn = h('button', {
+      type: 'button',
+      class: 'primary',
+      text: 'Confirmar e executar',
+      onclick: () => close(true),
+    });
+
+    const modal = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true' }, [
+      h('div', { class: 'modal-header' }, [
+        h('h3', { text: `Confirmar alteração: ${title}` }),
+        h('button', { type: 'button', class: 'ghost small', text: '✕', onclick: () => close(false) }),
+      ]),
+      h('div', { class: 'modal-body' }, [
+        h('p', { style: 'margin-top:0', text: summary }),
+        notes,
+        adminWarn,
+        h('p', {
+          class: 'loading',
+          style: 'margin-bottom:0; margin-top:12px;',
+          text: 'Esta confirmação ficará registrada na trilha de auditoria local.',
+        }),
+      ]),
+      h('div', { class: 'modal-footer' }, [cancelBtn, confirmBtn]),
+    ]);
+
+    const overlay = h(
+      'div',
+      {
+        class: 'modal-overlay',
+        onclick: (event) => {
+          if (event.target === overlay) close(false);
+        },
+      },
+      [modal],
+    );
+
+    document.body.appendChild(overlay);
+    confirmBtn.focus();
+  });
 }
 
 export async function copyToClipboard(text) {

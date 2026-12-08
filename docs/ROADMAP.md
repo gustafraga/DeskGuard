@@ -272,26 +272,26 @@ Somente depois que a coleta estiver madura.
 - [ ] Exportação do relatório para sistema de chamados (CSV/JSON).
 - [ ] Migrações de esquema com Alembic.
 
-## Fase 2 — Resolução Ativa e Integração
+## Fase 2 — Resolução Ativa, Fluxo por Sintoma e IA com Guardrails
 
-### Módulo G — Auto-Remediação ✅ INICIADO
-- [x] Estrutura de ações com confirmação obrigatória
-- [x] Reiniciar serviço Print Spooler com confirmação na interface
-- [x] API `/api/remediation/actions` e `/api/remediation/execute`
-- [x] Modal de confirmação com aviso de alteração
-- [ ] Reativar perfil do Firewall do Windows
-- [ ] Limpar arquivos temporários quando disco com pouco espaço
+### Módulo G — Manutenção Controlada (`Capability.MODIFYING`) ✅ CONCLUÍDO
+- [x] Execução unificada pelo `ExecutionService` com `CapabilityPolicy` (confirmação obrigatória + auditoria)
+- [x] `maintenance.flush_dns` (`ipconfig /flushdns`)
+- [x] `maintenance.clean_temp_files` (arquivos temporários com mais de 7 dias)
+- [x] `maintenance.restart_spooler` (reinício do Print Spooler com validação de privilégio admin e estado final)
+- [x] Fluxo detectar → corrigir → verificar novamente na tela de Atendimento
 
-### Módulo H — Integração com GLPI
-- [ ] Configuração (URL, token de aplicação)
-- [ ] Criar chamado ou anexar relatório
-- [ ] Armazenamento seguro de credenciais
+### Módulo H — Redesenho de Atendimento por Sintoma ✅ CONCLUÍDO
+- [x] Tela única de Novo Atendimento guiada pelos problemas reais (impressora, internet, pastas de rede/AD, PC lento com `performance.resources`, triagem completa)
+- [x] Tema sóbrio claro/escuro 100% offline (sem dependências de CDN)
+- [x] Relatório pronto para o chamado visível ao lado do resultado (copiar em 1 clique)
+- [ ] Integração opcional com API do GLPI
 
-### Módulo I — Assistente de IA (Opcional e Gratuito)
-- [ ] Integração com modelo local (via freeaiagent)
-- [ ] Resumo em linguagem natural
-- [ ] Sugestões de troubleshooting
-- [ ] Totalmente opcional e local
+### Módulo I — Agente de IA com Guardrails e Evals ✅ CONCLUÍDO
+- [x] Triagem do sintoma em português escolhendo apenas procedimentos `READ_ONLY` do catálogo (`/api/ai/triage` e `deskguard triage`)
+- [x] Explicação pós-coleta e redação do chamado baseadas nas evidências redigidas (`/api/ai/explain`)
+- [x] Provedor plugável via stdlib: Ollama local (offline/LGPD), Google Gemini API e fallback determinístico sem IA
+- [x] Suíte de avaliações (evals) e guardrails contra tool hallucination, mutação não autorizada e comandos destrutivos (`tests/unit/test_ai_evals.py`)
 
 ---
 

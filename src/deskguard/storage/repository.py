@@ -434,3 +434,11 @@ def audit_to_dict(row: AuditEventRow) -> dict[str, Any]:
         "approval_granted": bool(row.approval_granted),
         "details": loads_json(row.details_json),
     }
+
+
+def clean_all(session: Any) -> dict[str, int]:
+    """Remove execuções, etapas e eventos de auditoria do banco local."""
+    steps = session.query(ExecutionStepRow).delete()
+    executions = session.query(ExecutionRow).delete()
+    audits = session.query(AuditEventRow).delete()
+    return {"executions": executions, "steps": steps, "audit_events": audits}

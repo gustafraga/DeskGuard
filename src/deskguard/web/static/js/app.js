@@ -1,29 +1,55 @@
 // Roteador da interface do DeskGuard (roteamento por hash).
-// As rotas são resolvidas sem recarregar a página, o que mantém a API local
-// protegida pelas mesmas regras de origem e CSRF.
 
 import { api } from './api.js';
 import { h, toast } from './ui.js';
 import {
   renderAudit,
   renderCatalog,
-  renderDashboard,
   renderExecutionDetail,
   renderHistory,
   renderProcedureDetail,
   renderReport,
   renderSettings,
+  renderToolbox,
+  renderTriage,
 } from './views.js';
 
 const root = document.getElementById('app');
 
 const NAV_MAP = {
-  dashboard: 'dashboard',
+  triage: 'triage',
+  dashboard: 'triage',
+  toolbox: 'toolbox',
   catalog: 'catalog',
   history: 'history',
+  report: 'history',
   audit: 'audit',
   settings: 'settings',
 };
+
+function initTheme() {
+  const saved = window.localStorage.getItem('deskguard-theme');
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const initial = saved || (prefersDark ? 'dark' : 'light');
+  document.documentElement.dataset.theme = initial;
+
+  const btn = document.getElementById('theme-toggle');
+  if (btn) {
+    const updateLabel = () => {
+      const dark = document.documentElement.dataset.theme === 'dark';
+      const label = dark ? 'Mudar para tema claro' : 'Mudar para tema escuro';
+      btn.setAttribute('title', label);
+      btn.setAttribute('aria-label', label);
+    };
+    updateLabel();
+    btn.addEventListener('click', () => {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      window.localStorage.setItem('deskguard-theme', next);
+      updateLabel();
+    });
+  }
+}
 
 function parseHash() {
   const raw = window.location.hash.replace(/^#\/?/, '');
@@ -48,23 +74,18 @@ async function router() {
   const [section, argument] = parts;
 
   if (!section) {
-    window.location.hash = '#/dashboard';
+    window.location.hash = '#/triage';
     return;
   }
 
-  const target = NAV_MAP[section] || section;
-  markActiveNav(target);
-
-  // Garantir limpeza total do container e estado anterior ao trocar de aba
-  root.replaceChildren(
-    h('div', { class: 'card skeleton', style: 'padding: 40px; text-align: center;' }, [
-      h('p', { text: 'Carregando seção...' })
-    ])
-  );
+  markActiveNav(NAV_MAP[section] || section);
+  root.replaceChildren(h('p', { class: 'loading', text: 'Carregando…' }));
 
   try {
-    if (section === 'dashboard') {
-      await renderDashboard(root);
+    if (section === 'triage' || section === 'dashboard') {
+      await renderTriage(root);
+    } else if (section === 'toolbox') {
+      await renderToolbox(root);
     } else if (section === 'catalog' && argument) {
       await renderProcedureDetail(root, decodeURIComponent(argument));
     } else if (section === 'catalog') {
@@ -80,7 +101,7 @@ async function router() {
     } else if (section === 'settings') {
       await renderSettings(root);
     } else {
-      await renderDashboard(root);
+      await renderTriage(root);
     }
   } catch (error) {
     root.replaceChildren(
@@ -94,6 +115,7 @@ async function router() {
 }
 
 async function bootstrap() {
+  initTheme();
   try {
     const health = await api.health();
     const version = document.getElementById('app-version');

@@ -91,6 +91,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=ExecutionMode.LIVE.value,
         help="Origem dos dados (padrão: live).",
     )
+    run.add_argument(
+        "--approve",
+        action="store_true",
+        help="Confirma explicitamente a execução de um procedimento que altera o sistema.",
+    )
     run.add_argument("--json", action="store_true", help="Saída em JSON.")
     run.add_argument("--out", default=None, help="Grava o relatório em um arquivo.")
 
@@ -130,6 +135,19 @@ def build_parser() -> argparse.ArgumentParser:
     db_parser = sub.add_parser("db", help="Gerencia o banco de dados local.")
     db_sub = db_parser.add_subparsers(dest="db_command", required=True)
     db_sub.add_parser("clean", help="Limpa todas as execuções e auditorias do banco de dados.")
+
+    triage = sub.add_parser(
+        "triage",
+        help="Diagnostica um sintoma em linguagem natural usando o catálogo seguro e gera o texto do chamado.",
+    )
+    triage.add_argument("symptom", help="Relato do problema (ex.: 'impressora não imprime').")
+    triage.add_argument(
+        "--mode",
+        choices=[ExecutionMode.LIVE.value, ExecutionMode.DEMO.value],
+        default=ExecutionMode.LIVE.value,
+        help="Origem dos dados (padrão: live).",
+    )
+    triage.add_argument("--json", action="store_true", help="Saída em JSON.")
 
     return parser
 
@@ -208,7 +226,11 @@ def _command_run(args: argparse.Namespace, settings: Settings) -> int:
     service = ExecutionService(database, settings)
     try:
         result = service.run_synchronously(
-            args.procedure_id, params, mode=mode, actor="cli"
+            args.procedure_id,
+            params,
+            mode=mode,
+            actor="cli",
+            approved=bool(args.approve),
         )
     finally:
         service.shutdown()
@@ -351,6 +373,70 @@ def _command_targets(args: argparse.Namespace) -> int:
     return 2
 
 
+def _command_triage(args: argparse.Namespace, settings: Settings) -> int:
+    from deskguard.ai.engine import AIAssistant
+    from deskguard.ai.providers import load_ai_config
+    from deskguard.storage import repository
+
+    registry.load_builtin_procedures()
+    mode = ExecutionMode(args.mode)
+    cfg = load_ai_config(settings.data_dir)
+    assistant = AIAssistant(registry.list_specs(), config=cfg)
+    plan = assistant.triage(args.symptom)
+
+    database = Database(settings.database_path)
+    database.create_all()
+    service = ExecutionService(database, settings)
+    executions_data: list[dict[str, Any]] = []
+    try:
+        for proc_id in plan.procedures:
+            outcome = service.run_synchronously(proc_id, {}, mode=mode, actor="cli-triage")
+            with database.session() as session:
+                row = repository.get_execution(session, outcome.execution_id)
+                steps = repository.get_steps(session, outcome.execution_id)
+                if row is not None:
+                    item = repository.execution_to_dict(row)
+                    item["steps"] = [repository.step_to_dict(s) for s in steps]
+                    executions_data.append(item)
+    finally:
+        service.shutdown()
+        database.dispose()
+
+    explanation = assistant.explain(args.symptom, executions_data)
+    if args.json:
+        print(
+            json.dumps(
+                {"plan": plan.to_dict(), "explanation": explanation.to_dict()},
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+    else:
+        print(f"Plano ({plan.source} / {plan.model}): {plan.intent_title}")
+        print(f"Diagnósticos executados: {', '.join(plan.procedures)}")
+        print(f"Motivo: {plan.rationale}\n")
+        print(explanation.ticket_text)
+    return 0
+
+
+def _command_db(args: argparse.Namespace, settings: Settings) -> int:
+    from deskguard.storage import repository
+
+    database = Database(settings.database_path)
+    database.create_all()
+    if args.db_command == "clean":
+        with database.session() as session:
+            removed = repository.clean_all(session)
+        database.dispose()
+        print(
+            f"Banco limpo: {removed['executions']} execução(ões) e "
+            f"{removed['audit_events']} evento(s) de auditoria removidos."
+        )
+        return 0
+    database.dispose()
+    return 2
+
+
 def _command_desktop(args: argparse.Namespace, settings: Settings) -> int:
     """Abre a interface em uma janela nativa do Windows."""
     from deskguard.desktop import DesktopOptions, run_desktop
@@ -454,6 +540,8 @@ def main(argv: list[str] | None = None) -> int:
             return _command_targets(args)
         if args.command == "db":
             return _command_db(args, settings)
+        if args.command == "triage":
+            return _command_triage(args, settings)
     except DeskGuardError as exc:
         print(f"Erro: {exc}", file=sys.stderr)
         return 2

@@ -73,6 +73,7 @@ async function request(path, options = {}) {
 
 export const api = {
   health: () => request('/api/health'),
+  pulse: () => request('/api/pulse', { timeoutMs: 4000 }),
   dashboard: () => request('/api/dashboard', { timeoutMs: 5000 }),
   adSelfStatus: () => request('/api/ad/self-status', { timeoutMs: 5000 }),
   settings: () => request('/api/settings'),
@@ -92,6 +93,24 @@ export const api = {
     }),
   report: (id) => request(`/api/executions/${encodeURIComponent(id)}/report`),
   audit: (params) => request(`/api/audit${buildQuery(params)}`),
+  aiStatus: () => request('/api/ai/status'),
+  aiSaveConfig: (body) =>
+    request('/api/ai/config', {
+      method: 'POST',
+      body,
+    }),
+  aiTriage: (symptom) =>
+    request('/api/ai/triage', {
+      method: 'POST',
+      body: { symptom },
+      timeoutMs: 22000,
+    }),
+  aiExplain: (symptom, executionIds) =>
+    request('/api/ai/explain', {
+      method: 'POST',
+      body: { symptom, execution_ids: executionIds },
+      timeoutMs: 25000,
+    }),
 };
 
 // Exportação de relatório: precisa do corpo bruto para montar o download.

@@ -8,7 +8,15 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
 
-_ALLOWED_HOSTS = {"127.0.0.1", "localhost", "[::1]", "::1", "0.0.0.0"}
+_ALLOWED_HOSTS = {"127.0.0.1", "localhost", "[::1]", "::1"}
+
+
+def _extract_hostname(host_header: str) -> str:
+    host = host_header.strip().lower()
+    if host.startswith("["):
+        end = host.find("]")
+        return host[: end + 1] if end != -1 else host
+    return host.split(":", 1)[0]
 
 _SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
@@ -35,8 +43,7 @@ class HostValidationMiddleware(BaseHTTPMiddleware):
     async def dispatch(
         self, request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
-        host = request.headers.get("host", "")
-        hostname = host.split(":")[0].strip().lower()
+        hostname = _extract_hostname(request.headers.get("host", ""))
         if hostname not in _ALLOWED_HOSTS:
             return Response(
                 content='{"detail":"Host não autorizado. A API do DeskGuard aceita '

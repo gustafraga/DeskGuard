@@ -11,9 +11,12 @@ import ctypes
 import os
 import platform
 import shutil
+import socket
 import string
 import sys
+import time
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 from deskguard.domain.enums import CheckStatus, Severity
@@ -260,3 +263,81 @@ def tcp_probe(host: str, port: int, timeout_s: float = 5.0) -> tuple[bool, str |
 
 def status_is_inconclusive(status: CheckStatus) -> bool:
     return status is CheckStatus.INCONCLUSIVE
+
+
+def system_pulse() -> dict[str, Any]:
+    """Pulso instantâneo (<50 ms) da máquina para os medidores da tela inicial."""
+    mem = memory_status() or {}
+    mem_total = mem.get("total_gb")
+    mem_avail = mem.get("available_gb")
+    mem_used = round(max(0.0, float(mem_total) - float(mem_avail)), 2) if mem_total is not None and mem_avail is not None else None
+
+    primary_disk: dict[str, Any] = {}
+    sys_drive = os.environ.get("SystemDrive", "C:") + "\\"
+    candidates = [sys_drive] + [d for d in logical_drives() if d.upper() != sys_drive.upper()]
+    for drive in candidates:
+        try:
+            usage = shutil.disk_usage(drive)
+            used = usage.total - usage.free
+            primary_disk = {
+                "path": drive,
+                "total_gb": round(usage.total / 1024**3, 1),
+                "free_gb": round(usage.free / 1024**3, 1),
+                "used_percent": round((used / usage.total) * 100, 1) if usage.total else 0.0,
+            }
+            break
+        except OSError:
+            continue
+
+    uptime_hours: float | None = None
+    if os.name == "nt":
+        try:
+            ticks_ms = int(ctypes.windll.kernel32.GetTickCount64())
+            uptime_hours = round(ticks_ms / (1000 * 3600), 1)
+        except Exception:  # noqa: BLE001
+            uptime_hours = None
+
+    # Estimativa rápida de arquivos temporários do usuário (> 7 dias) limitada a 1500 entradas
+    reclaimable_bytes = 0
+    reclaimable_files = 0
+    temp_dir = os.environ.get("TEMP")
+    if temp_dir and Path(temp_dir).exists():
+        cutoff = time.time() - (7 * 86400)
+        scanned = 0
+        try:
+            for root_dir, _, files in os.walk(temp_dir):
+                for fname in files:
+                    scanned += 1
+                    if scanned > 1500:
+                        break
+                    try:
+                        st = os.stat(os.path.join(root_dir, fname))
+                        if st.st_mtime < cutoff:
+                            reclaimable_bytes += st.st_size
+                            reclaimable_files += 1
+                    except OSError:
+                        continue
+                if scanned > 1500:
+                    break
+        except OSError:
+            pass
+
+    return {
+        "hostname": socket.gethostname(),
+        "username": os.environ.get("USERNAME") or os.environ.get("USER") or "local",
+        "user_domain": os.environ.get("USERDOMAIN") or "",
+        "is_admin": is_admin(),
+        "memory": {
+            "load_percent": mem.get("load_percent"),
+            "used_gb": mem_used,
+            "total_gb": mem_total,
+            "available_gb": mem_avail,
+        },
+        "disk": primary_disk,
+        "uptime_hours": uptime_hours,
+        "temp_estimate": {
+            "older_than_days": 7,
+            "files": reclaimable_files,
+            "mb": round(reclaimable_bytes / (1024 * 1024), 1),
+        },
+    }

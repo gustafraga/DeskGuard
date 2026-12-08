@@ -36,6 +36,22 @@ def test_host_nao_local_e_recusado(client: TestClient) -> None:
     response = client.get("/api/health", headers={"Host": "atacante.example.com"})
     assert response.status_code == 403
     assert "Host" in response.json()["detail"]
+    assert client.get("/api/health", headers={"Host": "0.0.0.0:8765"}).status_code == 403
+    assert client.get("/api/health", headers={"Host": "[::1]:8765"}).status_code == 200
+
+
+def test_settings_audit_view_exige_csrf(client: TestClient, csrf: str) -> None:
+    assert client.post("/api/settings/audit-view").status_code == 403
+    assert (
+        client.post("/api/settings/audit-view", headers={"X-DeskGuard-CSRF": csrf}).status_code
+        == 200
+    )
+
+
+def test_pagina_inicial_nao_carrega_scripts_de_cdn(client: TestClient) -> None:
+    html = client.get("/").text
+    assert "cdn.jsdelivr.net" not in html
+    assert "fonts.googleapis.com" not in html
 
 
 def test_health_retorna_estado_do_ambiente(client: TestClient) -> None:
